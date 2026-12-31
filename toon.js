@@ -1,4 +1,4 @@
-/* Squeaky Cheeks, cartoon version: the drawing kit shared by classic-cartoon.html and mansion-cartoon.html.
+/* Squeaky Cheeks, cartoon version: the drawing kit shared by classic-cartoon.html and first-person-pooter.html.
    Everything is drawn by code with curves (no picture files) and every character is original.
    A person stands with their feet at (0,0) and is about 64 units tall. */
 window.TOON=(function(){
