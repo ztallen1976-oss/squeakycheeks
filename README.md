@@ -7,7 +7,7 @@ Silly math games. Answer integer and fraction problems, build up gas, and clear 
 | `index.html` | Home page: pick a game |
 | `classic-cartoon.html` | Classic, cartoon version (seen from above) |
 | `first-person-pooter.html` | The same five rooms, seen through your own eyes |
-| `classic.html`, `mansion.html` | The retro pixel versions |
+| `classic.html`, `mansion.html` | The retro pixel versions of Classic and First-Person Pooter |
 | `toon.js` | Cartoon people, faces, hats, clouds and lettering |
 | `toon-rooms.js` | The five rooms and the things a toot can set off |
 | `toon-pooter.js`, `toon-gl.js` | First-Person Pooter's walls and floors, and its 3D drawing |
