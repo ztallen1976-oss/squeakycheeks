@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Squeaky Cheeks</title>
+<meta name="claude:search" content="Squeaky Cheeks: silly cartoon math games about clearing a crowded room with toots. Solve integer and fraction problems to fill a gas meter, then let one rip. Play the classic room seen from above or the first-person mansion, with hidden surprises to tap, or the retro pixel versions. No accounts.">
+<meta name="description" content="Silly math games. Answer integer and fraction problems, build up gas, and clear the room.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root{--ink:#3b2340;--cream:#fff8e7;--big:'Titan One',Fredoka,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;color:var(--ink);font:18px/1.45 Fredoka,'Trebuchet MS',system-ui,sans-serif;background:#79cfc6 radial-gradient(circle at 12% 10%,#a5e4d8 0 120px,transparent 121px),radial-gradient(circle at 90% 26%,#8dd9ce 0 190px,transparent 191px),radial-gradient(circle at 6% 84%,#8dd9ce 0 180px,transparent 181px);background-color:#79cfc6}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3.4vw,38px) 16px 16px}
+h1{margin:0;font:clamp(44px,9vw,92px)/1 var(--big);color:#a8f06a;-webkit-text-stroke:clamp(10px,1.6vw,16px) var(--ink);paint-order:stroke fill}
+h1 span{color:#ff9dba}
+.lead{margin:14px 0 22px;font-size:21px;font-weight:500}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px}
+.game{display:flex;flex-direction:column;background:var(--cream);border:4px solid var(--ink);border-radius:28px;overflow:hidden;box-shadow:0 8px 0 var(--ink);color:inherit;text-decoration:none;transition:transform .15s}
+a.game:hover{transform:translateY(-4px)}
+a:focus-visible{outline:4px solid #1d6fb8;outline-offset:4px}
+.game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-bottom:4px solid var(--ink)}
+.tx{padding:16px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+h2{margin:0;font:28px/1.1 var(--big)}p{margin:0}
+.go{margin-top:auto;align-self:flex-start;background:#8fdc4f;border:3px solid var(--ink);font:20px/1 var(--big);border-radius:18px;padding:14px 22px;box-shadow:0 4px 0 var(--ink)}
+.game:last-child .go{background:#ff9dba}
+.retro{margin-top:30px;background:#1d1a2e;color:#fff6e8;border:4px solid var(--ink);border-radius:24px;padding:16px 22px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.retro b{font:15px/1.4 'Press Start 2P',monospace;color:#9be15d;flex:1 1 240px}
+.retro a{font-weight:600;color:#fff6e8;background:#352f52;border:2px solid #6d639c;border-radius:8px;padding:11px 16px;min-height:44px;text-decoration:none}
+.note{margin-top:24px;max-width:70ch;font-size:17px}
+footer{text-align:center;padding:14px 16px 26px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Squeaky <span>Cheeks</span></h1>
+  <p class="lead">The room is too crowded. Answer math problems, build up gas, and let one rip.</p>
+  <div class="games">
+    <a class="game" href="classic-cartoon.html"><img src="cover-classic-cartoon.png" width="960" height="660" alt="A cartoon birthday party. A player in a yellow sweater and party hat tumbles over the cake while guests run for the doors.">
+      <div class="tx"><h2>Classic</h2><p>See the whole room from above. Walk up to a crowd and toot. Six surprises hide in every room.</p><span class="go">Play Classic</span></div></a>
+    <a class="game" href="mansion-cartoon.html"><img src="cover-mansion-cartoon.png" width="960" height="600" alt="A sunny cartoon conservatory. The player flies upside down past a fountain with a giant rubber duck.">
+      <div class="tx"><h2>The Mansion</h2><p>See it through your own eyes. Clear a room and the big door opens. Tap the furniture. Tap the pictures. Tap everything.</p><span class="go">Play The Mansion</span></div></a>
+  </div>
+  <div class="retro"><b>Like it retro?</b><a href="classic.html">Pixel Classic</a><a href="mansion.html">Pixel Mansion</a></div>
+  <p class="note">All versions practice integers (Rooms 1–3) and fractions (Rooms 4–5). No accounts and no names. Progress is saved only on this device, and the cartoon and pixel versions of a game share it.</p>
+</main>
+<footer>© 2026 Zach Allen. All rights reserved.</footer>
+</body>
+</html>
