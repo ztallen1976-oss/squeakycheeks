@@ -69,21 +69,14 @@ function hat(k,t){
   else if(k==='beret'){path(['M',-13,-57,'C',-18,-66,2,-70,12,-64,'C',17,-60,12,-57,-13,-57,'Z'],'#d8505f');line([0,-67,1,-70],INK,2)}
   else if(k==='flower')flower(9,-59,4.6,'#ff8ab5');
   else if(k==='cap'){path(['M',-13,-55,'C',-13,-68,13,-68,13,-55,'Z'],'#4c9be8');path(['M',4,-57,'Q',20,-59,20,-54,'Q',12,-53,4,-54.6,'Z'],'#2f7bc8')}
-  /* prizes for finding every surprise in a room */
-  else if(k==='tooth'){path(['M',-9,-58,'C',-13,-74,-5,-76,0,-72,'C',5,-76,13,-74,9,-58,'C',7,-63,4,-64,2.6,-59,'L',-2.6,-59,'C',-4,-64,-7,-63,-9,-58,'Z'],'#fff');ell(-3,-68,1,1.4,INK,0);ell(3,-68,1,1.4,INK,0);line([-2,-65,0,-63.6,2,-65],INK,1)}
-  else if(k==='bowl'){path(['M',-14,-57,'C',-14,-74,14,-74,14,-57,'Z'],'#aeb9c9');ell(0,-57,15,2.4,'#d5dce6',1.2);for(let i=0;i<5;i++)ell(-8+i*4,-64+Math.abs(i-2)*.8,.9,.9,INK,0);line([4,-69,10,-63,14,-49],'#ffe08a',2.2);line([-2,-69,-13,-66,-13,-52],'#ffe08a',2.2)}
-  else if(k==='party'){path(['M',-9,-58,'L',1,-81,'L',10,-58,'Q',0,-55,-9,-58,'Z'],'#ff7aa2');line([-6,-64,5,-62],'#ffd23f',2.4);line([-3.4,-70,4,-69],'#7cc4ff',2.4);ell(1,-81,3.2,3.2,'#ffd23f')}
-  else if(k==='bellhop'){rr(-9,-69,18,11,3,'#d8404f');c.fillStyle='#ffd23f';c.fillRect(-8.4,-62,16.8,2.6);ell(0,-69,2,1.6,'#ffd23f',1);line([-9,-58,0,-52,9,-58].slice(0,0).length?[]:[-9,-58,-10,-50],INK,1)}
-  else if(k==='crown'){for(let i=0;i<7;i++)flower(-11+i*3.7,-57.5-3.4*sin((i+.5)/7*Math.PI),3.4,['#ff8ab5','#ffd23f','#b99cff','#fff'][i%4],'#ff924c')}
 }
-const PRIZE=['','tooth','bowl','party','bellhop','crown'];
 function shoe(x,y,col,a,s){c.save();c.translate(x,y);c.rotate(a||0);path(['M',-3.6*s,0,'Q',-4*s,-4.6,0,-4.6,'Q',6*s,-4,7*s,-.4,'Q',6*s,.9,3*s,.8,'L',-3*s,.8,'Z'],col,1.3);c.restore()}
 function hand(x,y,col){ell(x,y,2.9,2.9,col,1.3)}
 /* ---------- how a guest dresses ---------- */
 function dress(n,fancy){
   if(n.tk)return n;n.skin={'#5a3520':'#85523a','#7a4a2c':'#a06a45'}[n.skin]||n.skin;const lady=n.kind?n.kind==='lady':Math.random()<.5;n.tk=n.kind==='butler'?'butler':lady?'lady':'gent';
   n.th=lady?pick(['long','bob','bun','afro','tail','pigs','bun']):pick(['short','swoop','bald','afro','spiky','short','swoop']);
-  n.fat=.88+Math.random()*.34;n.tall=.93+Math.random()*.15;n.pat=pick(['plain','dots','stripe','plain','check']);n.fancy=fancy!==false&&(n.kind||Math.random()<.6);
+  n.fat=.88+Math.random()*.34;n.tall=.93+Math.random()*.15;n.pat=pick(['plain','dots','stripe','plain','check']);n.fancy=!n.casual&&(n.kind||Math.random()<.6);
   n.trimC=n.trim||pick(['#fff3d6','#ffd76a','#ffc2d5','#bfe9ff']);n.tieC=n.tie||pick(['#e0485f','#ffb43a','#3a8fd8','#48b26b']);n.shoeC=pick(['#4a2f3f','#7a3d2a','#2f3b5e','#a03a52']);
   n.stache=n.stache||(!lady&&Math.random()<.3);n.bl=Math.random()*5;return n;
 }
@@ -202,5 +195,5 @@ function part(ctx,q,z){                                                       //
     case 'hat':c.rotate(r*.4);c.scale(.62,.62);c.translate(0,66);hat('tophat');break;
     default:c.rotate(r||q.t*7+q.x);c.fillStyle=q.col;c.fillRect(-1.8,-1.1,3.6,2.2)}
 }
-return {INK,part,shoe,PRIZE,use,ell,rr,path,line,limb,star,heart,note,text,flower,person,baby,cloud,bubble:drawBubble,dress,hat,mix,dark,lite,eyes,mouth};
+return {INK,part,shoe,use,ell,rr,path,line,limb,star,heart,note,text,flower,person,baby,cloud,bubble:drawBubble,dress,hat,mix,dark,lite,eyes,mouth};
 })();

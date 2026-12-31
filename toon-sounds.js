@@ -28,6 +28,7 @@ return {
   yahoo:on(t=>V(t,.5,.2,[[0,300],[.2,520],[.5,430]],[ee,ah,oo],{vib:6,vd:10})),
   sneeze:on(t=>{V(t,.35,.18,[[0,250],[.35,380]],[ah,ah],{breath:.4});noise(t+.4,.24,.34,'highpass',2400,1,1500);V(t+.4,.2,.2,[[0,400],[.2,260]],[eh,oo],{breath:.8})}),
   hic:on(t=>{V(t,.09,.22,[[0,330],[.09,620]],[ee,ee],{a:.005})}),
+  munch:on(t=>{for(let i=0;i<5;i++){noise(t+.35+i*.14,.07,.24,'bandpass',i%2?1300:900,1.4);osc('sine',150,t+.36+i*.14,.05,.08,{to:90})}fart(t+1.15,{dur:.3,f0:62,f1:48,flutter:14,wet:1.1,amp:.2,lp:700})}),
   whoopee:on(t=>fart(t,{dur:.7,f0:170,bend:u=>190-90*u+18*Math.sin(u*24),flutter:26,wet:.7,amp:.42,lp:1800,tone:[450,1300]})),
   prize:on(t=>{[523,523,523,698,880,784,880,1047].forEach((f,i)=>{const q=[0,.12,.24,.36,.6,.78,.9,1.02][i];osc('square',f,t+q,.24,.05,{lp:2600});osc('triangle',f/2,t+q,.24,.1)})})
 };

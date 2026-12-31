@@ -126,10 +126,9 @@ a.back{color:var(--sky);text-decoration:none;font-size:14px;font-weight:600}
 
   <div class="game">
     <div>
-      <div class="stage"><canvas id="room" width="1600" height="1100" aria-label="The room. Click or tap a spot to walk there. Tap things to see what they do."></canvas></div>
+      <div class="stage"><canvas id="room" width="1600" height="1100" aria-label="The room. Click or tap a spot to walk there."></canvas></div>
       <div class="roombar">
         <div class="goal"><span id="goalTxt"></span><div class="goalbar"><i id="goalFill"></i></div></div>
-        <div id="found" hidden></div>
         <div id="roomName"></div>
       </div>
     </div>
@@ -142,8 +141,12 @@ a.back{color:var(--sky);text-decoration:none;font-size:14px;font-weight:600}
       <div class="bonus" id="bonus" hidden><div class="bt" id="bonusT"></div><div class="answer" id="bonusA"></div></div>
       <div class="keys" id="keys"></div>
       <div>
-        <div class="ph" style="margin-bottom:6px">Gas meter · 5 right = 1 toot</div>
+        <div class="ph" style="margin-bottom:6px">Gas meter · full = 1 toot</div>
         <div class="meter"><div class="pips" id="pips"></div><div class="gas">GAS <b id="gasN">0</b></div></div>
+      </div>
+      <div>
+        <div class="ph" style="margin-bottom:10px" id="snackT">Right in a row: 0</div>
+        <div class="snack" id="snack"></div>
       </div>
       <button class="btn toot" id="bToot" type="button" disabled>TOOT! (T)</button>
       <div class="row" style="justify-content:space-between"><span class="ph">Fart menu</span><span class="beans" id="beans">0 beans</span></div>
@@ -157,8 +160,8 @@ a.back{color:var(--sky);text-decoration:none;font-size:14px;font-weight:600}
     <h1>Squeaky <span>Cheeks</span></h1>
     <p>You are in a crowded room. You would like it <b>less</b> crowded. Answer math problems to build up gas. Then walk over to a group of people and let one rip. Clear out enough people to win the room.</p>
     <div class="howto">
-      <div><b>1. Answer</b>Type the answer and press Enter. 5 right fills your gas meter.</div>
-      <div><b>2. Walk</b>Click or tap a spot in the room to walk there. Try tapping other things, too.</div>
+      <div><b>1. Answer</b>Type the answer and press Enter. 5 right fills your gas meter. Get several right in a row to eat gassier food!</div>
+      <div><b>2. Walk</b>Click or tap a spot in the room to walk there.</div>
       <div><b>3. Toot</b>Press the T key or the TOOT button. Get close to groups for a bigger stink.</div>
       <div><b>4. Upgrade</b>Every right answer earns beans. Spend beans on stronger toots.</div>
     </div>
@@ -182,6 +185,7 @@ a.back{color:var(--sky);text-decoration:none;font-size:14px;font-weight:600}
 <script src="toon.js"></script>
 <script src="toon-sounds.js"></script>
 <script src="toon-rooms.js"></script>
+<script src="toon-food.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -221,15 +225,16 @@ function osc(type,f,t,dur,peak,opts){
   env(g,t,opts.a||.01,peak,dur);
   if(opts.sput){const l=AC.createOscillator(),lg=AC.createGain(),mg=AC.createGain();l.type='square';l.frequency.value=opts.sput;lg.gain.value=.5;mg.gain.value=.5;l.connect(lg).connect(mg.gain);node.connect(mg);mg.connect(g);l.start(t);l.stop(t+dur+.05)}
   else node.connect(g);
-  g.connect(master);o.start(t);o.stop(t+dur+.05);
+  g.connect(quiet||master);o.start(t);o.stop(t+dur+.05);
 }
 function noise(t,dur,peak,type,freq,q,sweepTo){
   const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type||'lowpass';f.frequency.setValueAtTime(freq||800,t);if(sweepTo)f.frequency.exponentialRampToValueAtTime(sweepTo,t+dur);f.Q.value=q||1;
-  const g=AC.createGain();env(g,t,.01,peak,dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.05);
+  const g=AC.createGain();env(g,t,.01,peak,dur);s.connect(f).connect(g).connect(quiet||master);s.start(t,Math.random());s.stop(t+dur+.05);
 }
 let voiceTimes=[];
 function voiceOk(){const now=performance.now();voiceTimes=voiceTimes.filter(x=>now-x<1400);if(voiceTimes.length>=3)return false;voiceTimes.push(now);return true}
-const SX=SqueakySound({ac:()=>AC,out:()=>master,live:()=>live(),ok:()=>voiceOk()}),fart=SX.fart,voice=SX.voice,VOX=SX.VOX;   // toots and voices: squeaky-sound.js
+let quiet=null;                                                    // surprises play at half volume
+const SX=SqueakySound({ac:()=>AC,out:()=>quiet||master,live:()=>live(),ok:()=>voiceOk()}),fart=SX.fart,voice=SX.voice,VOX=SX.VOX;   // toots and voices: squeaky-sound.js
 function vox(kind,p){if(!live()||!voiceOk())return;VOX[kind](p)}
 const SND=Object.assign({},SX.SND,{
   slam(){if(!live())return;const t=AC.currentTime;noise(t,.3,.5,'lowpass',380,1,90);osc('sine',90,t,.25,.4,{to:40});noise(t+.02,.12,.12,'bandpass',2000,3)},
@@ -305,12 +310,12 @@ const cv=$('#room'),cx=cv.getContext('2d');
 function newGame(n){
   room=n;const T=ROOMS[n-1];
   G={T,n,npcs:[],clouds:[],texts:[],gasPips:0,gas:0,out:0,arrived:0,spawnT:3,shake:0,doors:T.doors.map(x=>({x,open:0,hold:0})),
-     dance:0,hint:null,hintT:6,items:TR[n-1].items.map(it=>({it,s:{a:-1,k:-1,t:Math.random()*9,n:0,x:it.x,px:160,hx:0}})),player:{x:160,y:192,tx:160,ty:192,face:1,walk:0,blush:0,puff:0,laugh:0,wiggle:0,hop:0},won:false,right:0,wrong:0,beansHere:0,toots:0,parts:[],flash:0,banner:null,combo:{n:0,t:0,best:0},cam:null,flies:[],wilt:0,peekT:rf(6,10),bonkCD:0,
+     dance:0,items:TR[n-1].items.map(it=>({it,s:{a:-1,k:-1,t:Math.random()*9,n:0,x:it.x,px:160,hx:0}})),player:{x:160,y:192,tx:160,ty:192,face:1,walk:0,blush:0,puff:0,laugh:0,wiggle:0,hop:0},won:false,right:0,wrong:0,streak:0,snack:null,beansHere:0,toots:0,parts:[],flash:0,banner:null,combo:{n:0,t:0,best:0},cam:null,flies:[],wilt:0,peekT:rf(6,10),bonkCD:0,
      q:{queue:[],seen:0,p:null,stage:'main',busy:false,lastKey:''}};
   for(let i=0;i<T.start;i++)G.npcs.push(makeNpc(rf(30,290),rf(TOPWALL+22,H-12),false));
   $('#roomName').innerHTML=`Room ${n}: <b>${T.name}</b>`;
   $('#lvlTxt').textContent=`Level ${n} · ${['Add & subtract integers','All four operations','Bigger integers','Fractions, same denominator','Fractions, different denominators'][n-1]}`;
-  updGoal();renderFound();renderMeter();renderShop();nextQ();
+  updGoal();renderMeter();renderShop();nextQ();
 }
 function makeNpc(x,y,entering){
   const T=G.T,baby=!!T.babies&&Math.random()<T.babies;
@@ -440,7 +445,7 @@ function toot(){
   G.clouds.push({x:p.x-p.face*3,y:p.y-2,r:6,R:f.r,t:0,life:f.linger?f.linger:1.6,f,hit:new Set()});
   SND.toot(f.k);G.shake=Math.max(G.shake,f.shake);
   floatText(p.x,p.y-46,pick(['PRRRT!','BRAAP!','FWEEE!','PFFFRT!','TOOT!','THBBBT!','BRRRMP!','FRRRP!','SQUEEEAK!','PBBBT!']),'#d6ff9e');
-  G.items.map(o=>({o,d:Math.hypot(o.it.x-p.x,(o.it.wall?TOPWALL+10:o.it.y-6)-p.y)})).filter(q=>q.d<f.r+10&&q.o.s.a<0).sort((a,b)=>a.d-b.d).slice(0,2).forEach(q=>later(260+q.d*7,()=>setOff(q.o)));   // the blast can set off surprises
+  G.items.map(o=>({o,d:Math.hypot(o.it.x-p.x,(o.it.wall?TOPWALL+10:o.it.y-6)-p.y)})).filter(q=>q.d<f.r+10&&q.o.s.a<0).sort((a,b)=>a.d-b.d).slice(0,1).forEach(q=>later(260+q.d*7,()=>setOff(q.o)));   // the blast can set off one thing nearby
   p.wiggle=1.1;                                                     // proud wiggle
   if((f.k==='squeak'||f.k==='trombone')&&Math.random()<.5)SND.stutter(f.k==='squeak'?.6:1.35);                           // rapid-fire finish
   const zipping=G.fly&&!G.fly.done&&G.fly.kind==='zip',FL=zipping&&f.k!=='foghorn'?G.fly:SqueakyFlight(f.k,{x:p.x/30,y:p.y/30,box:[.7,2.9,W/30-.7,7],cx:W/60,cy:4.9,rm:RM});G.fly=FL;G.ducked=new Set();   // up you go (squeaky-flight.js)
@@ -481,39 +486,19 @@ function drawFlyer(o){
   const F=G.fly,x=o.x+F.dx*30,y=o.y+F.dy*30,up=F.z*30,sh=Math.max(.35,1-F.z*.6);
   cx.fillStyle='rgba(59,35,64,.2)';cx.beginPath();cx.ellipse(x,y,9*sh,2.4*sh,0,0,7);cx.fill();                               // the shadow stays on the floor
   cx.save();cx.translate(x,y-up-18*(F.air?1:F.sy));cx.rotate(F.rot);cx.scale(PS*F.sx,PS*F.sy);cx.translate(0,29);
-  TOON.person(cx,ME,{pose:F.air?'fly':'stand',t:F.t,f:.3,shadow:0,puff:F.kind==='zip'&&F.t<.6?1:.2,scared:F.kind==='zip'&&F.t>.5&&F.t<1.4,dizzy:F.dizzy,hat:hatNow()});cx.restore();
+  TOON.person(cx,ME,{pose:F.air?'fly':'stand',t:F.t,f:.3,shadow:0,puff:F.kind==='zip'&&F.t<.6?1:.2,scared:F.kind==='zip'&&F.t>.5&&F.t<1.4,dizzy:F.dizzy});cx.restore();
 }
 /* ================= surprises ================= */
 const later=(ms,fn)=>{const g=G;setTimeout(()=>{if(G===g)fn()},ms)};
-save.found=save.found||{};save.hats=save.hats||{};const hatNow=()=>TOON.PRIZE[save.hat||0]||'';
-const A={later,snd:(k,...a)=>{if(SND[k])SND[k](...a)},dance:t=>{G.dance=t},say:(x,y,t)=>G.texts.push({x,y,txt:t,col:'#fff',t:1.9,bubble:1}),
+const A={later,snd:(k,...a)=>{if(!SND[k]||!AC)return;const g=AC.createGain();g.gain.value=.5;g.connect(master);quiet=g;try{SND[k](...a)}finally{quiet=null}},dance:t=>{G.dance=t},say:(x,y,t)=>G.texts.push({x,y,txt:t,col:'#fff',t:1.5,bubble:1}),
   puff(kind,x,y,n,spd,o){o=o||{};if(RM)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=rf(0,Math.PI*2),q=rf(.35,1)*spd;part({kind,x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q*.7-(o.up||0),g:o.g||0,life:rf(.7,1)*(o.life||1.4),size:rf(2,3.6),col:o.col||pick(CONF),rot:rf(0,6),vr:rf(-7,7),floor:o.floor,v:ri(0,9)})}}};
 function setOff(o){
-  const {it,s}=o;if(!G||s.a>=0)return;s.n++;s.a=0;s.k=0;it.go(A,it.x,it.y,s);const F=save.found[G.n]=save.found[G.n]||{};
-  if(!F[it.id]){F[it.id]=1;A.puff('star',it.x,it.y-it.h*.6,6,30,{col:'#fff3a0'});const n=Object.keys(F).length;
-    if(n>=G.items.length&&!save.hats[G.n]){save.hats[G.n]=1;save.hat=G.n;later(1300,()=>{banner('NEW HAT!','#ffd23f',true);SND.prize();confetti(60)})}
-    persist();renderFound()}
+  const {it,s}=o;if(!G||s.a>=0)return;s.n++;s.a=0;s.k=0;it.go(A,it.x,it.y,s);
 }
-function renderFound(){const n=Object.keys(save.found[G.n]||{}).length,e=$('#found');e.hidden=!n;e.textContent=`Surprises ${n}/${G.items.length}${n>=G.items.length?' · hat won!':''}`}
 function updItems(dt){
+  if(G.snack&&(G.snack.t+=dt)>1.3)G.snack=null;
   G.dance=Math.max(0,G.dance-dt);
   for(const o of G.items){const s=o.s;s.t+=dt;s.px=G.player.x;s.wilt=G.wilt>0;if(s.a>=0){s.a+=dt;s.k=s.a/o.it.dur;if(s.k>=1){s.a=-1;s.k=-1}}}
-  if(G.hint){G.hint.t+=dt;if(G.hint.t>1.1)G.hint=null}
-  else if((G.hintT-=dt)<=0){G.hintT=rf(5,9);const F=save.found[G.n]||{},L=G.items.filter(o=>!F[o.it.id]);if(L.length)G.hint={o:pick(L),t:0}}   // a quick twinkle on something you have not found
-}
-/* tapping a guest: they are polite about it, mostly */
-function poke(n){
-  if(n.state==='flee'||n.state==='enter'||n.state==='gone')return;n.act='';n.nextAct=rf(3,6);const p=n.pitch;
-  if(n.baby){n.laugh=1.4;SND.giggle(p);say(n,pick(['hehe!','again!','boop!']),1.3);return}
-  pick([()=>{n.act='wave';n.actT=1.6;SND.hi(p);say(n,pick(['Good day!','Oh! Hello there.','Have we met?']),1.5)},
-    ()=>{n.act='ahem';n.actT=.9;SND.sneeze();say(n,'Ah… ah…',.5);later(420,()=>{say(n,'CHOO!',1);n.bump=.8;A.puff('drop',n.x,n.y-28,6,40,{g:120,life:.7});if(n.acc==='tophat'){n.acc='';A.puff('hat',n.x,n.y-46,1,8,{up:95,g:150,life:1.6,floor:n.y});later(1500,()=>{n.acc='tophat'})}})},
-    ()=>{for(let i=0;i<3;i++)later(i*620,()=>{SND.hic();n.bump=0;n.hicT=.25;say(n,pick(['*hic!*','Pard—*hic!*','*HIC!*']),.5)})},
-    ()=>{n.laugh=1.5;SND.giggle(p);say(n,pick(['That tickles!','Hoo hoo! Stop it!','Not the ribs!']),1.5)},
-    ()=>{n.act='dance';n.actT=2;SND.tune([659,784,988,784],.13);say(n,'♪ La la la! ♪',1.6);A.puff('note',n.x,n.y-46,3,16,{up:26})}])();
-}
-function pokeSelf(){
-  const H=[0,...Object.keys(save.hats).map(Number)];if(H.length>1){save.hat=H[(H.indexOf(save.hat||0)+1)%H.length];persist();SND.pop();A.puff('star',G.player.x,G.player.y-44,6,26,{col:'#fff3a0'})}
-  else{G.player.wiggle=1;SND.squeakToy();floatText(G.player.x,G.player.y-46,pick(['Boop!','Hey!','That’s me!']),'#fff3a8')}
 }
 function react(n){
   if(n.state==='flee'||n.state==='gone')return;
@@ -570,14 +555,14 @@ function drawPerson(o,isP,still){
   else if(o.laugh>0)pose='laugh';else if(o.pinch>0||o.stink>.6)pose=o.tk==='lady'?'fan':'pinch';
   else if(G.dance>0&&o.state!=='enter')pose='dance';else if(o.act&&o.act!=='crawl')pose=o.act;else if(mv)pose='walk';
   if(pose==='walk')tt=o.walk*.42;else if(pose==='run')tt=o.walk*.3;
-  const up=o.hicT>0?(o.hicT-=.016,Math.sin(o.hicT/.25*Math.PI)*7):0,sq=o.bump>0?1+Math.sin(o.bump*24)*.09*o.bump:1;
+  const chew=isP&&G.snack&&G.snack.t>.55,up=0,sq=o.bump>0?1+Math.sin(o.bump*24)*.09*o.bump:1;
   cx.save();if(!still)cx.translate(o.x,o.y-up);const z=o.baby?.6:PS;cx.scale(z*sq,z/sq);
   if(o.baby)TOON.baby(cx,o,{pose:pose==='dance'?'laugh':pose,t:tt,f,talk:o.sayT>0,stink:o.stink});
-  else TOON.person(cx,isP?ME:o,{pose,t:tt,f,talk:o.sayT>0,stink:isP?0:o.state==='flee'?1:o.stink,puff:isP?Math.min(1,o.puff*.8):0,blush:isP&&o.blush>0,hat:isP?hatNow():'',point:o.point>0,look:o.look||0});
+  else TOON.person(cx,isP?ME:o,{pose,t:tt,f,talk:o.sayT>0,stink:isP?0:o.state==='flee'?1:o.stink,puff:isP?(chew?.5+.5*Math.sin(t*26):Math.min(1,o.puff*.8)):0,mouth:chew?(Math.sin(t*26)>0?'o':'tight'):null,blush:isP&&o.blush>0,point:o.point>0,look:o.look||0});
   if(o.bump>0)for(let i=0;i<4;i++){const a=t*7+i*1.57;TOON.star(Math.cos(a)*15,-66+Math.sin(a)*4,4,'#ffe08a',1,t*4)}
   if(!isP&&(o.pinch>0||o.stink>.35)&&!o.baby)for(let i=-1;i<2;i++){const y=-70-((t*14+i*5)%9);cx.globalAlpha=.7;TOON.line([i*8,y+8,i*8+4*Math.sin(t*5+i),y+2,i*8,y-3],'#6fae3a',2);cx.globalAlpha=1}
   cx.restore();
-  if(isP){const b=Math.sin(t*4)*1.2,y=o.y-(hatNow()?58:50)+b;TOON.use(cx,1);TOON.text('YOU',o.x,y-3,6,'#fff',true);TOON.path(['M',o.x-2.6,y+1.6,'L',o.x+2.6,y+1.6,'L',o.x,y+5,'Z'],'#ffd23f',.8)}
+  if(isP){const b=Math.sin(t*4)*1.2,y=o.y-50+b;TOON.use(cx,1);TOON.text('YOU',o.x,y-3,6,'#fff',true);TOON.path(['M',o.x-2.6,y+1.6,'L',o.x+2.6,y+1.6,'L',o.x,y+5,'Z'],'#ffd23f',.8)}
 }
 let fps=60,slow=0,lastDraw=0;
 function draw(){
@@ -593,7 +578,7 @@ function draw(){
   for(const c of G.clouds){const a=Math.max(0,1-c.t/c.life);T.cloud(cx,c.x,c.y-6,c.r,c.f.col,Math.min(1,a*1.3)*.9,now+c.x,c.r>17)}
   for(const fl of G.flies){const c=fl.c,x=c.x+Math.cos(fl.a)*fl.r*1.4,y=c.y-12+Math.sin(fl.a*1.3)*fl.r*.7,w=Math.sin(fl.t*60)*1.4;T.use(cx,.5);for(const e of [-1,1])T.ell(x+e*1.4,y-1,1.5,.8+Math.abs(w)*.5,'rgba(255,255,255,.85)',.4,e*.6);T.ell(x,y,1.2,1,T.INK,0)}
   drawParts();if(G.fly&&G.fly.kind==='zip')drawFlyer(p);
-  if(G.hint){const {o,t}=G.hint,k=Math.sin(t/1.1*Math.PI);T.use(cx);T.star(o.it.x+o.it.w*.24,o.it.y-o.it.h*.8,6*k,'#fffbe0',.8,t*2,4)}
+  if(G.snack){const q=G.snack,u=q.t/1.3,m=u<.35?0:Math.min(1,(u-.35)/.45),z=(u<.15?u/.15:1)*(1-m*.72)*1.05,b=u>.45?Math.sin(q.t*26)*1.2:0;cx.save();cx.translate(p.x+18*(1-m)*(p.face||1)+b,p.y-52+m*25);cx.scale(z,z);FOOD.draw(cx,q.f.k);cx.restore()}   // snack time
   const B={x0:0,x1:W,y0:1};for(const n of G.npcs)if(n.state!=='gone'&&n.sayT>0&&n.say)T.bubble(cx,n.x,n.y-(n.baby?37:n.acc==='tophat'?52:44),n.say,5.6,B);
   for(const t of G.texts){cx.globalAlpha=Math.min(1,t.t*2);T.use(cx);if(t.bubble)T.bubble(cx,Math.max(14,Math.min(W-14,t.x)),Math.max(16,t.y),t.txt,6,B);else{cx.font='7.5px "Titan One",Fredoka,sans-serif';const w=cx.measureText(t.txt).width/2+3;T.text(t.txt,Math.max(w,Math.min(W-w,t.x)),Math.max(7,t.y),7.5,t.col,true)}cx.globalAlpha=1}
   drawOverlays();
@@ -639,9 +624,6 @@ cv.addEventListener('pointerdown',e=>{
   if(!G)return;e.preventDefault();ac();
   const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   G.player.tx=Math.max(10,Math.min(310,x));G.player.ty=Math.max(TOPWALL+16,Math.min(H-5,y));
-  const hit=(px,py,w,h)=>Math.abs(x-px)<w/2&&y<py+3&&y>py-h-2,P0=G.player;
-  if(hit(P0.x,P0.y,16,44)&&!G.fly){P0.tx=P0.x;P0.ty=P0.y;pokeSelf()}
-  else{const g=G.npcs.filter(n=>n.state!=='gone'&&hit(n.x,n.y,18,n.baby?34:44)).sort((a,b)=>b.y-a.y)[0],o=G.items.filter(o=>hit(o.it.x,o.it.y,o.it.w,o.it.h)).sort((a,b)=>b.it.y-a.it.y)[0];if(g&&!(o&&o.it.y>g.y))poke(g);else if(o)setOff(o)}
   refocus();
 });
 
@@ -716,15 +698,15 @@ function submit(){
 }
 function addBeans(k){save.beans+=k;G.beansHere+=k;persist();renderShop()}
 function right(){
-  G.right++;addBeans(1);SND.ding();
-  G.gasPips++;if(G.gasPips>=5){G.gasPips=0;G.gas++;SND.charge();flashFb('Gas meter full! +1 toot. Walk to a crowd and press T.','ok');floatText(G.player.x,G.player.y-48,'+1 GAS','#d6ff9e')}
+  G.right++;G.streak++;const fd=FOOD.at(G.streak);addBeans(1+(fd?fd.beans:0));SND.ding();
+  G.gasPips+=1+(fd?fd.pips:0);if(G.gasPips>=5){G.gas+=Math.floor(G.gasPips/5);G.gasPips%=5;SND.charge();flashFb('Gas meter full! +1 toot. Walk to a crowd and press T.','ok');floatText(G.player.x,G.player.y-48,'+1 GAS','#d6ff9e')}
   else flashFb(pick(['Right!','Yes!','Correct!','Nice!']),'ok');
-  renderMeter();
+  if(fd)eat(fd);renderMeter();
   if(G.q.p.kind==='frac'&&offerBonus())return;
   G.q.busy=true;setTimeout(()=>{if(G&&!G.won)nextQ()},RM?40:260);
 }
 function wrong(){
-  G.wrong++;const Q=G.q,p=Q.p;pfft();
+  G.wrong++;G.streak=0;renderSnack();const Q=G.q,p=Q.p;pfft();
   if(!p.retry){p.retry=true;Q.queue.push({p,due:Q.seen+3})}
   flashFb(`pfft. ${p.kind==='int'?p.show:p.showHTML}`,'bad');
   Q.busy=true;setTimeout(()=>{if(G&&!G.won)nextQ()},RM?500:1600);
@@ -758,7 +740,10 @@ function submitBonus(){
 function skipBonus(){G.q.busy=true;nextQ()}
 
 /* ================= panel UI ================= */
-function renderMeter(){
+const FOOD=ToonFood(TOON);
+function renderSnack(){FOOD.row($('#snack'),G.streak);$('#snackT').textContent='Right in a row: '+G.streak}
+function eat(f){G.snack={f,t:0};flashFb(`${G.streak} in a row: ${f.name}! Gas meter +${f.pips}, beans +${f.beans}`,'ok');floatText(G.player.x,G.player.y-64,f.name.toUpperCase()+'!','#ffe08a');SND.munch()}
+function renderMeter(){renderSnack();
   $('#pips').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<G.gasPips?'on':''}"></i>`).join('');
   $('#gasN').textContent=G.gas;
   const f=FART[save.eq],b=$('#bToot');b.disabled=G.gas<f.gas||G.won;b.classList.toggle('ready',!b.disabled);
@@ -823,7 +808,7 @@ $('#bWonRooms').addEventListener('click',()=>{$('#won').hidden=true;renderRooms(
 /* ================= boot ================= */
 room=asked>=1&&asked<=5?asked:1;for(let n=5;n>=1;n--)if(!asked&&roomOpen(n)&&!save.cleared[n]){room=n;break}
 renderRooms();newGame(room);
-if(/[?&]debug\b/.test(location.search)){window.__G=()=>G;window.__T={setOff,poke,q:()=>S,fly:updFly,toot:()=>toot(),save,pfft:()=>pfft(),react:n=>react(n),say:(n,t,d)=>say(n,t,d),VOX,SND};
+if(/[?&]debug\b/.test(location.search)){window.__G=()=>G;window.__T={setOff,q:()=>S,fly:updFly,toot:()=>toot(),save,pfft:()=>pfft(),react:n=>react(n),say:(n,t,d)=>say(n,t,d),VOX,SND};
   window.__render=async(fn,arg)=>{const o=AC,om=master,on=noiseBuf,ol=window.__live;
     const oac=new OfflineAudioContext(1,44100*6,44100);AC=oac;master=oac.createGain();master.gain.value=.7;master.connect(oac.destination);
     const len=oac.sampleRate*2;noiseBuf=oac.createBuffer(1,len,oac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
